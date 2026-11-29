@@ -1,3 +1,5 @@
+SET client_encoding = 'UTF8';
+
 -- =============================================================================
 -- PROYECTO: Cosecha Justa
 -- UNIVERSIDAD POLITÉCNICA DE QUERÉTARO (UPQ) - Estadía 2026
