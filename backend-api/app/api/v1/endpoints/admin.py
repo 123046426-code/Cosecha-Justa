@@ -202,6 +202,10 @@ async def create_category(
     db: AsyncSession = Depends(get_db)
 ):
     """RF-ADM-04: Gestionar categorías de productos"""
+    existing = (await db.execute(select(Categoria).where(Categoria.nombre == cat_in.nombre))).scalars().first()
+    if existing:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Ya existe una categoría con ese nombre.")
+
     cat = Categoria(
         nombre=cat_in.nombre,
         tipo_sector=cat_in.tipo_sector,
@@ -288,7 +292,10 @@ async def update_category(
     if not cat:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Categoría no encontrada")
 
-    if cat_in.nombre is not None:
+    if cat_in.nombre is not None and cat_in.nombre != cat.nombre:
+        existing = (await db.execute(select(Categoria).where(Categoria.nombre == cat_in.nombre))).scalars().first()
+        if existing:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Ya existe una categoría con ese nombre.")
         cat.nombre = cat_in.nombre
     if cat_in.tipo_sector is not None:
         cat.tipo_sector = cat_in.tipo_sector

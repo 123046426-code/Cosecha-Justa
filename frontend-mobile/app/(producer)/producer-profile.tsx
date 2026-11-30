@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { TextInput, View } from 'react-native';
+import { type TextInputInstance, View } from 'react-native';
 import { useRouter } from 'expo-router';
 
 import { AppText, Button, Card, InlineMessage, OptionCard, ScreenContainer, ScreenHeader, SectionHeader, TextField, useToast } from '@/components';
@@ -25,10 +25,10 @@ export default function ProducerProfile() {
   const [touched, setTouched] = useState<Record<string, boolean>>({});
   const [submitted, setSubmitted] = useState(false);
   const toast = useToast();
-  const ownerRef = useRef<TextInput>(null);
-  const locationRef = useRef<TextInput>(null);
-  const phoneRef = useRef<TextInput>(null);
-  const descriptionRef = useRef<TextInput>(null);
+  const ownerRef = useRef<TextInputInstance>(null);
+  const locationRef = useRef<TextInputInstance>(null);
+  const phoneRef = useRef<TextInputInstance>(null);
+  const descriptionRef = useRef<TextInputInstance>(null);
   const [saving, setSaving] = useState(false);
   if (!producer || !user) return null;
   const set = (k: keyof typeof form) => (v: string) => setForm((f) => ({ ...f, [k]: v }));

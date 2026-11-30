@@ -64,15 +64,17 @@ Copia la plantilla de entorno:
 ```bash
 cp .env.example .env
 ```
-Para pruebas con un teléfono físico mediante Expo Go, ajusta `EXPO_PUBLIC_API_URL` con la IP local de tu computadora:
+En Expo Go, la aplicación detecta automáticamente la IP LAN publicada por Expo y usa el puerto `8000` para la API. El teléfono y la computadora deben estar en la misma red Wi-Fi, y el firewall debe permitir conexiones entrantes a los puertos `8081` y `8000`.
+
+No copies un valor `localhost` a `.env`: en el teléfono, `localhost` apunta al propio dispositivo. Solo define esta variable si necesitas sobrescribir la detección automática:
 ```env
 EXPO_PUBLIC_API_URL=http://192.168.1.XX:8000/api/v1
 ```
 
 ### 4. Ejecución del Proyecto
 ```bash
-# Iniciar servidor de desarrollo Expo
-npx expo start
+# Iniciar en modo Expo Go y publicar el servidor en la red local
+npx expo start --go --host lan
 
 # Pruebas de reglas de negocio y dominio
 npm run verify
@@ -80,4 +82,16 @@ npm run verify
 # Verificación de endpoints de integración contra FastAPI
 npm run verify:api
 ```
-Escanea el código QR que aparece en la terminal con la cámara de tu teléfono (iOS) o la app Expo Go (Android).
+Abre el enlace `exp://<IP-de-tu-computadora>:8081` desde Expo Go. El cliente móvil usa la API bajo `/api/v1/mobile`; los endpoints administrativos y actuales permanecen disponibles sin cambios.
+
+`npm run verify:api` crea cuentas, productos y pedidos; ejecútalo solo contra una base de datos de pruebas o desechable.
+
+## APK de Android
+
+El perfil `preview` de [eas.json](./eas.json) genera un APK instalable. La compilación de producción requiere configurar `EXPO_PUBLIC_API_URL` con una URL HTTPS pública que incluya `/api/v1`, por ejemplo `https://api.ejemplo.com/api/v1`; las direcciones LAN y `localhost` solo sirven para desarrollo.
+
+Define `EXPO_PUBLIC_API_URL` en el entorno `preview` de EAS y usa una cuenta de Expo:
+```powershell
+npx eas-cli login
+npx eas-cli build --platform android --profile preview
+```

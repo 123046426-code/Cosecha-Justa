@@ -1,7 +1,8 @@
 import unittest
+import os
 import httpx
 
-BASE_URL = "http://127.0.0.1:8000/api/v1"
+BASE_URL = os.environ.get("COSECHA_API_TEST_URL", "http://127.0.0.1:8000/api/v1")
 
 class TestCosechaJustaAPI(unittest.TestCase):
     @classmethod
@@ -132,6 +133,8 @@ class TestCosechaJustaAPI(unittest.TestCase):
 
     def test_11_admin_crud_categories(self):
         """Creación, edición y desactivación lógica (soft delete) de categorías por el Administrador"""
+        import uuid
+        uid = uuid.uuid4().hex[:6]
         token = self.client.post("/auth/login", json={
             "correo": "admin@cosechajusta.upq.edu.mx",
             "contrasena": "Admin1234*"
@@ -140,7 +143,7 @@ class TestCosechaJustaAPI(unittest.TestCase):
 
         # Crear
         res_create = self.client.post("/admin/categories", json={
-            "nombre": "Semillas de Prueba",
+            "nombre": f"Semillas {uid}",
             "tipo_sector": "agricola",
             "activa": True
         }, headers=headers)
@@ -149,11 +152,11 @@ class TestCosechaJustaAPI(unittest.TestCase):
 
         # Editar
         res_update = self.client.patch(f"/admin/categories/{cat_id}", json={
-            "nombre": "Semillas Certificadas",
+            "nombre": f"Semillas Cert {uid}",
             "tipo_sector": "agricola"
         }, headers=headers)
         self.assertEqual(res_update.status_code, 200)
-        self.assertEqual(res_update.json()["nombre"], "Semillas Certificadas")
+        self.assertEqual(res_update.json()["nombre"], f"Semillas Cert {uid}")
 
         # Soft Delete (desactivar)
         res_toggle = self.client.patch(f"/admin/categories/{cat_id}", json={
@@ -164,6 +167,8 @@ class TestCosechaJustaAPI(unittest.TestCase):
 
     def test_12_admin_crud_users(self):
         """Creación, edición y desactivación lógica (soft delete) de usuarios"""
+        import uuid
+        uid = uuid.uuid4().hex[:6]
         token = self.client.post("/auth/login", json={
             "correo": "admin@cosechajusta.upq.edu.mx",
             "contrasena": "Admin1234*"
@@ -174,7 +179,7 @@ class TestCosechaJustaAPI(unittest.TestCase):
         res_create = self.client.post("/admin/users", json={
             "nombre": "Operador",
             "apellidos": "Prueba",
-            "correo": "operador.temp2@cosechajusta.upq.edu.mx",
+            "correo": f"operador.{uid}@cosechajusta.upq.edu.mx",
             "telefono": "4429998877",
             "id_rol": 1,
             "contrasena": "TempPass123*"

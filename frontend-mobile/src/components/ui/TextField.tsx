@@ -1,5 +1,5 @@
 import { useContext, useRef, useState, type Ref } from 'react';
-import { Platform, Pressable, StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
+import { Platform, Pressable, StyleSheet, TextInput, View, type TextInputInstance, type TextInputProps, type ViewInstance } from 'react-native';
 import { borderWidth, colors, radius, spacing, typography } from '../../theme';
 import type { IconName } from '../../theme/icons';
 import { AppText } from './AppText';
@@ -18,13 +18,13 @@ type Props = Omit<TextInputProps, 'style'> & {
   suffix?: string;
   required?: boolean;
   /** Referencia al campo, para pasar el foco al siguiente con el botón del teclado. */
-  inputRef?: Ref<TextInput>;
+  inputRef?: Ref<TextInputInstance>;
 };
 
 /** Campo de texto con etiqueta, ayuda, error y éxito. Estados: normal · enfocado · error · éxito · deshabilitado. */
 export function TextField({ label, helper, error, success, icon, password, suffix, required, editable = true, multiline, inputRef, ...input }: Props) {
   const [focused, setFocused] = useState(false);
-  const wrapRef = useRef<View>(null);
+  const wrapRef = useRef<ViewInstance>(null);
   const form = useContext(FormScrollContext);
 
   // Al enfocar, desplaza la pantalla para que el campo quede visible por encima del teclado.

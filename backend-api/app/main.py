@@ -1,6 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.core.config import settings
+from app.core.mobile_migrations import upgrade_mobile_schema
 from app.api.v1.api import api_router
 
 app = FastAPI(
@@ -23,6 +24,10 @@ app.add_middleware(
 
 # Inclusión del Router v1
 app.include_router(api_router, prefix=settings.API_V1_STR)
+
+@app.on_event("startup")
+async def migrate_mobile_schema():
+    await upgrade_mobile_schema()
 
 @app.get("/", tags=["Health Check"])
 async def root():

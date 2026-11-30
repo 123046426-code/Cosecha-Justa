@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { TextInput, View } from 'react-native';
+import { type TextInputInstance, View } from 'react-native';
 import { useRouter } from 'expo-router';
 
 import { AppText, Button, InlineMessage, OptionCard, ScreenContainer, ScreenHeader, TextField } from '@/components';
@@ -21,11 +21,11 @@ export default function Register() {
   const set = (k: keyof typeof form) => (v: string) => setForm((f) => ({ ...f, [k]: k === 'email' ? v.replace(/\s/g, '') : v }));
   const touch = (k: string) => () => setTouched((t) => ({ ...t, [k]: true }));
 
-  const farmRef = useRef<TextInput>(null);
-  const locationRef = useRef<TextInput>(null);
-  const emailRef = useRef<TextInput>(null);
-  const passwordRef = useRef<TextInput>(null);
-  const confirmRef = useRef<TextInput>(null);
+  const farmRef = useRef<TextInputInstance>(null);
+  const locationRef = useRef<TextInputInstance>(null);
+  const emailRef = useRef<TextInputInstance>(null);
+  const passwordRef = useRef<TextInputInstance>(null);
+  const confirmRef = useRef<TextInputInstance>(null);
   const { scrollRef, onLayout, scrollToFirstError } = useFormScroll();
 
   const input: RegisterInput = { name: form.name, email: form.email, password: form.password, farmName: form.farmName, location: form.location, role };

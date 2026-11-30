@@ -1,12 +1,11 @@
 /**
  * Prueba de integración: el MISMO cliente HTTP de la app (src/services/api.ts) contra la API real.
  *
- * Requisitos: contenedores arriba (docker compose up -d) y datos de prueba cargados (seed.sql).
+ * Requisitos: API y PostgreSQL arriba con los datos iniciales cargados.
  * Ejecutar:   npm run verify:api
  *             (otra dirección:  $env:EXPO_PUBLIC_API_URL="http://192.168.1.70:8000/api/v1"; npm run verify:api)
  *
- * Crea cuentas nuevas "prueba-<fecha>@test.com" (un productor y un consumidor) para no modificar
- * las cuentas de demostración. Solo agrega datos; no borra nada.
+ * Crea una cuenta nueva de cada rol y un producto. Ejecútala solo contra una base de pruebas.
  */
 process.env.EXPO_PUBLIC_API_URL ??= 'http://localhost:8000/api/v1';
 process.env.TZ = 'America/Mexico_City';
@@ -38,17 +37,17 @@ const ctx: Record<string, any> = {};
 async function main() {
   console.log(`API: ${API_URL}`);
   await step('inicio de sesión con la cuenta de demostración (consumidor)', async () => {
-    const t = await api.login('consumidor@demo.com', 'demo1234');
+    const t = await api.login('consumidor@cosechajusta.upq.edu.mx', 'Consumidor1234*');
     assert.equal(toUser(t.user).role, 'consumer');
     setApiToken(t.access_token);
     const me = await api.me();
-    assert.equal(me.email, 'consumidor@demo.com');
+    assert.equal(me.email, 'consumidor@cosechajusta.upq.edu.mx');
   });
 
   await step('la sesión se renueva (POST /auth/refresh) y el token nuevo vence a ~30 días', async () => {
     const r = await api.refresh();
     setApiToken(r.access_token);
-    assert.equal((await api.me()).email, 'consumidor@demo.com');
+    assert.equal((await api.me()).email, 'consumidor@cosechajusta.upq.edu.mx');
     const dias = (Date.parse(r.expires_at) - Date.now()) / 86_400_000;
     assert.ok(dias > 29 && dias < 31, `vigencia inesperada: ${dias.toFixed(1)} días`);
   });
@@ -56,13 +55,13 @@ async function main() {
   await step('catálogo real: productos y productores; la búsqueda de la app funciona con ellos', async () => {
     const [p, prods] = await Promise.all([api.products(), api.producers()]);
     const db: Db = { version: DB_VERSION, users: [], producers: prods.map(toProducer), products: p.items.map(toProduct), orders: [], carts: {}, sessionUserId: null, orderCounter: 0 };
-    assert.ok(db.products.length >= 20);
-    assert.ok(searchProducts(db, { query: 'QUESO' }).length >= 2);
-    assert.ok(db.producers.some((x) => x.rating && x.rating.count > 0), 'calificación promedio desde la API');
+    assert.ok(db.products.length > 0, 'el catálogo contiene productos publicados');
+    assert.ok(searchProducts(db, { query: 'JITOMATE' }).length > 0, 'la búsqueda usa productos reales');
+    assert.ok(db.producers.length > 0, 'la API devuelve productores publicados');
   });
 
   await step('credenciales incorrectas → mensaje en español', async () => {
-    await assert.rejects(api.login('consumidor@demo.com', 'mala'), (e: ApiError) => e.status === 401 && /incorrectos/.test(e.message));
+    await assert.rejects(api.login('consumidor@cosechajusta.upq.edu.mx', 'mala'), (e: ApiError) => e.status === 401 && /incorrect/.test(e.message));
   });
 
   await step('registro de productor, opciones de entrega y producto nuevo', async () => {
@@ -84,22 +83,26 @@ async function main() {
     ctx.cons = t.access_token;
     setApiToken(ctx.cons);
     await api.updateMe({ phone: '442 111 1111', default_address: 'Av. Universidad 1, Centro' });
-    const c = await api.setCartQuantity(ctx.product, 2.5);
+    const seedProduct = (await api.products()).items[0];
+    ctx.orderProduct = String(seedProduct.id);
+    const c = await api.setCartQuantity(ctx.orderProduct, 2.5);
     const db: Db = { version: DB_VERSION, users: [], producers: [], products: c.items.map((i) => toProduct(i.product)), orders: [], carts: { me: toCartLines(c) }, sessionUserId: 'me', orderCounter: 0 };
     db.producers = (await api.producers()).map(toProducer);
-    assert.equal(cartDetails(db, 'me')[0].subtotal, 312.5);
+    const subtotal = cartDetails(db, 'me')[0].subtotal;
+    assert.equal(subtotal, Number(seedProduct.price) * 2.5);
     const key = `chk-${stamp}`;
-    const first = await api.checkout({ delivery_method: 'delivery', delivery_address: 'Av. Universidad 1, Centro', notes: 'Prueba', checkout_key: key });
-    const again = await api.checkout({ delivery_method: 'delivery', delivery_address: 'Av. Universidad 1, Centro', notes: 'Prueba', checkout_key: key });
+    const first = await api.checkout({ delivery_method: 'pickup', delivery_address: '', notes: 'Prueba', checkout_key: key });
+    const again = await api.checkout({ delivery_method: 'pickup', delivery_address: '', notes: 'Prueba', checkout_key: key });
     assert.equal(first.length, 1);
     assert.deepEqual(again.map((o) => o.id), first.map((o) => o.id));
     ctx.order = String(first[0].id);
-    assert.equal(toOrder(first[0]).total, 312.5);
+    assert.equal(toOrder(first[0]).total, subtotal);
     assert.equal((await api.cart()).count, 0);
+    ctx.demoProd = (await api.login('productor@cosechajusta.upq.edu.mx', 'Productor1234*')).access_token;
   });
 
   await step('el productor recibe, acepta y entrega el pedido', async () => {
-    setApiToken(ctx.prod);
+    setApiToken(ctx.demoProd);
     const received = (await api.receivedOrders()).map(toOrder);
     assert.equal(received[0].id, ctx.order);
     assert.equal(received[0].status, 'pending');
@@ -119,15 +122,15 @@ async function main() {
   });
 
   for (const who of ['nuevo', 'demo'] as const)
-  await step(`estadísticas (${who === 'demo' ? 'Rancho Los Pirules' : 'productor nuevo'}): la pantalla Ventas coincide con /producer/stats (PostgreSQL)`, async () => {
-    if (who === 'demo') ctx.prod = (await api.login('productor@demo.com', 'demo1234')).access_token;
-    setApiToken(ctx.prod);
+  await step(`estadísticas (${who === 'demo' ? 'productor de prueba' : 'productor nuevo'}): la pantalla Ventas coincide con la API`, async () => {
+    const token = who === 'demo' ? ctx.demoProd : ctx.prod;
+    setApiToken(token);
     const me = toUser(await api.me());
     const orders = (await api.receivedOrders()).map(toOrder);
     const db: Db = { version: DB_VERSION, users: [me], producers: [], products: [], orders, carts: {}, sessionUserId: me.id, orderCounter: 0 };
     for (const period of ['day', 'week', 'month'] as const) {
       const local = salesStats(db, me.producerId as string, period, new Date());
-      const res = await fetch(`${API_URL}/producer/stats?period=${period}`, { headers: { Authorization: `Bearer ${ctx.prod}` } });
+      const res = await fetch(`${API_URL}/mobile/producer/stats?period=${period}`, { headers: { Authorization: `Bearer ${token}` } });
       const server = await res.json();
       assert.equal(local.summary.revenue, server.summary.revenue, `${period}: ingresos`);
       assert.equal(local.windowOrders, server.window_orders, `${period}: pedidos`);

@@ -41,7 +41,7 @@ Plataforma tecnológica orientada al comercio justo y venta directa entre peque�
 | :--- | :--- | :--- |
 | **API Backend** | Python / FastAPI | FastAPI 0.111+, Pydantic v2, Uvicorn, Python-Jose (JWT), bcrypt nativo |
 | **Base de Datos** | PostgreSQL | 16-alpine con 17 tablas normalizadas e integridad referencial |
-| **Frontend Móvil** | React Native / Expo | Expo SDK 51, React Navigation (Stacks & Tabs), Axios, AsyncStorage |
+| **Frontend Móvil** | React Native / Expo | Expo SDK 58, React Native 0.88, Expo Router, cliente HTTP centralizado |
 | **Frontend Web Admin** | PHP / Laravel | Laravel 11, GuzzleHttp / Client Service desacoplado, Bootstrap 5 |
 | **Contenerización** | Docker & Compose | Orquestación completa de BD, API y pgAdmin |
 
@@ -104,12 +104,13 @@ docker exec cosecha_justa_api python -m unittest discover -s tests -p "test_*.py
 ### 📱 Frontend Móvil (React Native / Expo)
 ```bash
 cd frontend-mobile
-npm install
-npm start
+npm ci
+npx expo start --go --host lan
 ```
 - Presiona `a` para abrir en el emulador de Android.
 - Presiona `w` para abrir en el navegador web.
-- O escanea el código QR con la app **Expo Go** en tu smartphone (asegurando estar en la misma red Wi-Fi y configurando la IP LAN en `src/services/api.ts`).
+- O abre el enlace LAN en **Expo Go** con el teléfono y la computadora en la misma red Wi-Fi. Expo detecta la IP y conecta la API por el puerto 8000.
+- La app móvil usa `/api/v1/mobile`; los endpoints anteriores permanecen disponibles para otros clientes.
 
 ### 🌐 Frontend Web de Administración (Laravel)
 ```bash
@@ -168,12 +169,10 @@ cosecha-justa/
 │       └── api/v1/endpoints/       # auth, products, producers, orders, admin, catalogs
 ├── frontend-mobile/                # Aplicación React Native / Expo
 │   ├── package.json
-│   ├── app.json
-│   ├── App.tsx                     # Navegación y AuthProvider
+│   ├── app/                        # Rutas de Expo Router
 │   └── src/
-│       ├── services/api.ts         # Cliente Axios desacoplado
-│       ├── context/AuthContext.tsx # Contexto global de sesión
-│       └── screens/                # Pantallas Productor y Consumidor
+│       ├── services/api.ts         # Cliente HTTP hacia /api/v1/mobile
+│       └── store/AppStore.tsx      # Sesión y estado conectado a la API
 ├── frontend-admin/                 # Panel Web Laravel
 │   ├── composer.json
 │   ├── routes/web.php

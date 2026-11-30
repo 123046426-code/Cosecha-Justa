@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { TextInput, View } from 'react-native';
+import { type TextInputInstance, View } from 'react-native';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 
 import { AppText, Button, Card, InlineMessage, useToast, ProductVisual, ScreenContainer, ScreenHeader, SelectField, SwitchRow, TextField, PriceTag } from '@/components';
@@ -35,9 +35,9 @@ export default function ProductForm() {
   const [formError, setFormError] = useState('');
   const [saving, setSaving] = useState(false);
 
-  const priceRef = useRef<TextInput>(null);
-  const stockRef = useRef<TextInput>(null);
-  const presentationRef = useRef<TextInput>(null);
+  const priceRef = useRef<TextInputInstance>(null);
+  const stockRef = useRef<TextInputInstance>(null);
+  const presentationRef = useRef<TextInputInstance>(null);
   const { scrollRef, onLayout, scrollToFirstError } = useFormScroll();
 
   if (!producer) return <Redirect href="/" />;

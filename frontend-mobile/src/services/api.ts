@@ -7,6 +7,8 @@
 import type { CartLine, CategoryId, DeliveryMethod, Order, OrderStatus, Producer, Product, ProductStatus, UnitId, User } from '../types';
 import { API_URL, REQUEST_TIMEOUT_MS } from './config';
 
+const MOBILE_API_PREFIX = '/mobile';
+
 // ─── Errores ─────────────────────────────────────────────────────────────────
 export class ApiError extends Error {
   constructor(message: string, public status: number, public code: string) {
@@ -39,7 +41,7 @@ async function request<T>(method: string, path: string, body?: unknown, query?: 
   const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
   let res: Response;
   try {
-    res = await fetch(`${API_URL}${path}${qs}`, {
+    res = await fetch(`${API_URL}${MOBILE_API_PREFIX}${path}${qs}`, {
       method,
       headers: {
         Accept: 'application/json',
@@ -164,7 +166,7 @@ export const api = {
   refresh: () => request<ApiToken>('POST', '/auth/refresh'),
   me: () => request<ApiUser>('GET', '/auth/me'),
   updateMe: (body: { full_name?: string; phone?: string; default_address?: string }) => request<ApiUser>('PATCH', '/auth/me', body),
-  changePassword: (current_password: string, new_password: string) => request('POST', '/auth/change-password', { current_password, new_password }),
+  changePassword: (current_password: string, new_password: string) => request('PATCH', '/auth/change-password', { current_password, new_password }),
 
   // Catálogo público
   products: () => request<Page<ApiProduct>>('GET', '/products', undefined, { limit: 500 }),

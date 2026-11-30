@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { TextInput, View } from 'react-native';
+import { type TextInputInstance, View } from 'react-native';
 import { useRouter } from 'expo-router';
 
 import { AppText, Button, Card, InlineMessage, ScreenContainer, ScreenHeader, TextField } from '@/components';
@@ -16,7 +16,7 @@ export default function Login() {
   const [password, setPassword] = useState('');
   const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
   const [formError, setFormError] = useState('');
-  const passwordRef = useRef<TextInput>(null);
+  const passwordRef = useRef<TextInputInstance>(null);
   const [busy, setBusy] = useState(false);
 
   const submit = async (e = email, p = password) => {

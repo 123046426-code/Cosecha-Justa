@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { TextInput, View } from 'react-native';
+import { type TextInputInstance, View } from 'react-native';
 
 import { AppText, Button, Card, ScreenContainer, ScreenHeader, SectionHeader, TextField, useToast } from '@/components';
 import { validateUserProfile } from '@/domain/auth';
@@ -16,8 +16,8 @@ export default function Profile() {
   const [address, setAddress] = useState(user?.address ?? '');
   const [touched, setTouched] = useState<Record<string, boolean>>({});
   const [submitted, setSubmitted] = useState(false);
-  const addressRef = useRef<TextInput>(null);
-  const phoneRef = useRef<TextInput>(null);
+  const addressRef = useRef<TextInputInstance>(null);
+  const phoneRef = useRef<TextInputInstance>(null);
   const [saving, setSaving] = useState(false);
   if (!user) return null;
 

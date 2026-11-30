@@ -7,7 +7,7 @@
     "node": ">=22.13"
   },
   "scripts": {
-    "setup": "expo install expo-router react react-native react-native-screens react-native-safe-area-context expo-font expo-splash-screen expo-status-bar expo-linking expo-constants @expo/vector-icons @react-native-async-storage/async-storage && npm install @expo-google-fonts/fraunces @expo-google-fonts/inter && npm install -D typescript @types/react tsx",
+    "setup": "npm install",
     "start": "expo start",
     "android": "expo start --android",
     "ios": "expo start --ios",
@@ -20,7 +20,7 @@
     "@expo-google-fonts/inter": "^0.4.2",
     "@expo/vector-icons": "^15.1.1",
     "@react-native-async-storage/async-storage": "2.2.0",
-    "expo": "~58.0.0",
+    "expo": "~58.1.0",
     "expo-constants": "~58.0.0",
     "expo-font": "~58.0.0",
     "expo-linking": "~58.0.0",
@@ -29,13 +29,15 @@
     "expo-splash-screen": "~58.0.0",
     "expo-status-bar": "~58.0.0",
     "react": "19.3.0",
+    "react-dom": "^19.3.0",
     "react-native": "0.88.1",
     "react-native-safe-area-context": "~5.11.1",
     "react-native-screens": "~4.30.1"
   },
   "devDependencies": {
-    "@types/react": "~19.2.0",
+    "@types/node": "^26.6.11",
+    "@types/react": "~19.3.0",
     "tsx": "^4.23.15",
-    "typescript": "~5.9.2"
+    "typescript": "~6.0.3"
   }
 }

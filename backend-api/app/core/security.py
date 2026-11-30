@@ -1,5 +1,6 @@
 from datetime import datetime, timedelta, timezone
 from typing import Any, Union, Optional
+from uuid import uuid4
 import bcrypt
 from jose import jwt, JWTError
 from fastapi import Depends, HTTPException, status
@@ -9,6 +10,7 @@ from sqlalchemy import select
 
 from app.core.config import settings
 from app.core.database import get_db
+from app.models.models import RevokedAccessToken
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl=f"{settings.API_V1_STR}/auth/token")
 
@@ -21,7 +23,8 @@ def create_access_token(subject: Union[str, Any], role_id: int, expires_delta: O
     to_encode = {
         "exp": expire,
         "sub": str(subject),
-        "role_id": role_id
+        "role_id": role_id,
+        "jti": uuid4().hex,
     }
     encoded_jwt = jwt.encode(to_encode, settings.SECRET_KEY, algorithm=settings.ALGORITHM)
     return encoded_jwt
@@ -37,7 +40,10 @@ def get_password_hash(password: str) -> str:
     pwd_bytes = password.encode("utf-8")[:72]
     return bcrypt.hashpw(pwd_bytes, bcrypt.gensalt()).decode("utf-8")
 
-async def get_current_user_payload(token: str = Depends(oauth2_scheme)) -> dict:
+async def get_current_user_payload(
+    token: str = Depends(oauth2_scheme),
+    db: AsyncSession = Depends(get_db),
+) -> dict:
     credentials_exception = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
         detail="No se pudieron validar las credenciales de autenticación",
@@ -48,6 +54,13 @@ async def get_current_user_payload(token: str = Depends(oauth2_scheme)) -> dict:
         user_id: str = payload.get("sub")
         if user_id is None:
             raise credentials_exception
+        token_id = payload.get("jti")
+        if token_id:
+            revoked = await db.execute(
+                select(RevokedAccessToken.token_id).where(RevokedAccessToken.token_id == token_id)
+            )
+            if revoked.scalar_one_or_none() is not None:
+                raise credentials_exception
         return payload
     except JWTError:
         raise credentials_exception

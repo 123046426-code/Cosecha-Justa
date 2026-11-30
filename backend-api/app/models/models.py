@@ -109,9 +109,12 @@ class Producto(Base):
     descripcion = Column(Text, nullable=True)
     precio = Column(Numeric(10, 2), nullable=False)
     cantidad_disponible = Column(Numeric(10, 2), nullable=False)
+    presentacion = Column(String(100), default="", nullable=False)
     foto_url = Column(String(255), nullable=True)
     estado = Column(String(12), default="publicado", nullable=False)
     motivo_retiro = Column(String(200), nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)
 
     __table_args__ = (
         CheckConstraint("precio > 0", name="chk_producto_precio"),
@@ -202,11 +205,15 @@ class Pedido(Base):
     id_estado = Column(Integer, ForeignKey("estados_pedido.id_estado", ondelete="RESTRICT"), nullable=False)
     total = Column(Numeric(10, 2), nullable=False)
     direccion_entrega = Column(String(200), nullable=True)
+    notas = Column(String(500), default="", nullable=False)
+    checkout_key = Column(String(120), nullable=True)
     motivo_rechazo = Column(String(200), nullable=True)
     fecha_pedido = Column(DateTime, default=datetime.utcnow, nullable=False)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)
 
     __table_args__ = (
         CheckConstraint("total >= 0", name="chk_pedido_total"),
+        UniqueConstraint("id_consumidor", "checkout_key", "id_productor", name="uq_pedido_checkout_productor"),
     )
 
     consumidor = relationship("Consumidor", back_populates="pedidos")
@@ -293,3 +300,11 @@ class Incidencia(Base):
     usuario_reporta = relationship("Usuario", foreign_keys=[id_usuario_reporta], back_populates="incidencias_reportadas")
     admin_atiende = relationship("Usuario", foreign_keys=[id_admin_atiende], back_populates="incidencias_atendidas")
     pedido = relationship("Pedido", back_populates="incidencias")
+
+
+class RevokedAccessToken(Base):
+    __tablename__ = "revoked_access_tokens"
+
+    token_id = Column(String(64), primary_key=True)
+    id_usuario = Column(Integer, ForeignKey("usuarios.id_usuario", ondelete="CASCADE"), nullable=False)
+    expires_at = Column(DateTime(timezone=True), nullable=False)

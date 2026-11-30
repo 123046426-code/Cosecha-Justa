@@ -1,5 +1,5 @@
 import { useMemo, useRef, type ReactNode, type RefObject } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, View, type ScrollViewInstance, type StyleProp, type ViewInstance, type ViewStyle } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRefresh } from '../../services/refreshContext';
 import { useKeyboardVisible } from '../../utils/keyboard';
@@ -19,7 +19,7 @@ type ScreenProps = {
   inTabs?: boolean;
   contentStyle?: StyleProp<ViewStyle>;
   /** Para desplazar la pantalla desde fuera (p. ej. hasta el primer campo con error). */
-  scrollRef?: RefObject<ScrollView | null>;
+  scrollRef?: RefObject<ScrollViewInstance | null>;
 };
 
 /**
@@ -30,9 +30,9 @@ type ScreenProps = {
 export function ScreenContainer({ children, header, footer, scroll = true, inTabs, contentStyle, scrollRef }: ScreenProps) {
   // Con pestañas o con pie fijo, el área segura inferior ya la cubre la barra correspondiente.
   const edges = inTabs || footer ? (['top', 'left', 'right'] as const) : (['top', 'left', 'right', 'bottom'] as const);
-  const ownRef = useRef<ScrollView>(null);
+  const ownRef = useRef<ScrollViewInstance>(null);
   const ref = scrollRef ?? ownRef;
-  const contentRef = useRef<View>(null);
+  const contentRef = useRef<ViewInstance>(null);
   const keyboardOpen = useKeyboardVisible();
   const refresh = useRefresh(); // "jalar hacia abajo" vuelve a descargar los datos de la API
   const ctx = useMemo(() => ({ contentRef, scrollTo: (y: number) => ref.current?.scrollTo({ y, animated: true }) }), [ref]);

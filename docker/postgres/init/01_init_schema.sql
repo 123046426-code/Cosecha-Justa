@@ -27,6 +27,12 @@ CREATE TABLE IF NOT EXISTS usuarios (
     fecha_registro TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
+CREATE TABLE IF NOT EXISTS revoked_access_tokens (
+    token_id VARCHAR(64) PRIMARY KEY,
+    id_usuario INT NOT NULL REFERENCES usuarios(id_usuario) ON DELETE CASCADE,
+    expires_at TIMESTAMPTZ NOT NULL
+);
+
 -- 3. TABLA: productores
 CREATE TABLE IF NOT EXISTS productores (
     id_productor SERIAL PRIMARY KEY,
@@ -73,10 +79,13 @@ CREATE TABLE IF NOT EXISTS productos (
     descripcion TEXT,
     precio NUMERIC(10,2) NOT NULL CHECK (precio > 0),
     cantidad_disponible NUMERIC(10,2) NOT NULL CHECK (cantidad_disponible >= 0),
+    presentacion VARCHAR(100) NOT NULL DEFAULT '',
     foto_url VARCHAR(255),
     estado VARCHAR(12) NOT NULL DEFAULT 'publicado' 
         CHECK (estado IN ('publicado', 'pausado', 'retirado')),
-    motivo_retiro VARCHAR(200)
+    motivo_retiro VARCHAR(200),
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
 -- 8. TABLA: opciones_entrega
@@ -126,8 +135,11 @@ CREATE TABLE IF NOT EXISTS pedidos (
     id_estado INT NOT NULL REFERENCES estados_pedido(id_estado) ON DELETE RESTRICT,
     total NUMERIC(10,2) NOT NULL CHECK (total >= 0),
     direccion_entrega VARCHAR(200),
+    notas VARCHAR(500) NOT NULL DEFAULT '',
+    checkout_key VARCHAR(120),
     motivo_rechazo VARCHAR(200),
-    fecha_pedido TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+    fecha_pedido TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
 -- 14. TABLA: detalle_pedido
@@ -182,6 +194,9 @@ CREATE INDEX IF NOT EXISTS idx_pedidos_consumidor ON pedidos(id_consumidor);
 CREATE INDEX IF NOT EXISTS idx_pedidos_productor_estado ON pedidos(id_productor, id_estado);
 CREATE INDEX IF NOT EXISTS idx_productos_nombre ON productos(nombre);
 CREATE INDEX IF NOT EXISTS idx_usuarios_correo ON usuarios(correo);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_pedido_checkout_productor
+    ON pedidos(id_consumidor, checkout_key, id_productor)
+    WHERE checkout_key IS NOT NULL;
 
 -- =============================================================================
 -- DATOS SEMILLA / CATÁLOGOS INICIALES Y USUARIOS DE PRUEBA
@@ -201,7 +216,8 @@ INSERT INTO estados_pedido (id_estado, nombre, orden) VALUES
     (3, 'en preparación', 3),
     (4, 'listo', 4),
     (5, 'entregado', 5),
-    (6, 'rechazado', 6)
+    (6, 'rechazado', 6),
+    (7, 'cancelado', 7)
 ON CONFLICT (id_estado) DO NOTHING;
 
 -- Unidades de medida
@@ -211,7 +227,8 @@ INSERT INTO unidades_medida (id_unidad, nombre, abreviatura) VALUES
     (3, 'Litro', 'l'),
     (4, 'Pieza', 'pza'),
     (5, 'Docena', 'doc'),
-    (6, 'Manojo', 'manojo')
+    (6, 'Manojo', 'manojo'),
+    (7, 'Paquete', 'paq')
 ON CONFLICT (id_unidad) DO NOTHING;
 
 -- Categorías (Agrícolas y Ganaderas)

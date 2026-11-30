@@ -11,11 +11,11 @@ try {
  * Dirección de la API (FastAPI).
  *
  * Orden de prioridad:
- *  1. EXPO_PUBLIC_API_URL (archivo mobile/.env; ver mobile/.env.example), por ejemplo
+ *  1. EXPO_PUBLIC_API_URL (ver .env.example), por ejemplo
  *       EXPO_PUBLIC_API_URL=http://192.168.1.70:8000/api/v1
  *  2. Automática en desarrollo: la IP de la computadora que ejecuta `npx expo start`
  *     (la misma que usa Expo Go para descargar la app) con el puerto 8000.
- *  3. http://localhost:8000/api/v1 (solo funciona en navegador o emulador iOS en la misma computadora).
+ *  3. localhost para desarrollo local sin Expo Go.
  *
  * Nunca se usa `localhost` desde un teléfono físico: para el teléfono, "localhost" es el propio teléfono.
  */
@@ -31,7 +31,14 @@ function fromExpoHost(): string | null {
   return `http://${host}:${API_PORT}/api/v1`;
 }
 
-export const API_URL: string = (process.env.EXPO_PUBLIC_API_URL || fromExpoHost() || `http://localhost:${API_PORT}/api/v1`).replace(/\/+$/, '');
+const configuredApiUrl = process.env.EXPO_PUBLIC_API_URL?.trim();
+const expoHostApiUrl = fromExpoHost();
+
+if (process.env.NODE_ENV === 'production' && !configuredApiUrl && !expoHostApiUrl) {
+  console.warn('[Cosecha Justa] EXPO_PUBLIC_API_URL no está definido; se utilizará fallback local.');
+}
+
+export const API_URL: string = (configuredApiUrl || expoHostApiUrl || `http://localhost:${API_PORT}/api/v1`).replace(/\/+$/, '');
 
 /** Tiempo máximo de espera de cada petición. */
 export const REQUEST_TIMEOUT_MS = 12000;
