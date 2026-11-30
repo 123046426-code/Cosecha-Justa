@@ -33,7 +33,6 @@ Route::prefix('admin')->name('admin.')->middleware('admin.auth')->group(function
     Route::get('/usuarios', [UserController::class, 'index'])->name('users.index');
     Route::post('/usuarios', [UserController::class, 'store'])->name('users.store');
     Route::patch('/usuarios/{id}', [UserController::class, 'update'])->name('users.update');
-    Route::delete('/usuarios/{id}', [UserController::class, 'destroy'])->name('users.destroy');
     Route::patch('/usuarios/{id}/status', [UserController::class, 'toggleStatus'])->name('users.toggle');
     
     // Supervisión de Catálogo y Retiro de Productos (RF-ADM-05)
@@ -48,7 +47,6 @@ Route::prefix('admin')->name('admin.')->middleware('admin.auth')->group(function
     Route::get('/categorias', [CategoryController::class, 'index'])->name('categories.index');
     Route::post('/categorias', [CategoryController::class, 'store'])->name('categories.store');
     Route::patch('/categorias/{id}', [CategoryController::class, 'update'])->name('categories.update');
-    Route::delete('/categorias/{id}', [CategoryController::class, 'destroy'])->name('categories.destroy');
     Route::patch('/categorias/{id}/toggle', [CategoryController::class, 'toggle'])->name('categories.toggle');
 
     // Auditoría y Monitoreo de Pedidos Globales (RF-ADM-06)

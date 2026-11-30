@@ -131,7 +131,7 @@ class TestCosechaJustaAPI(unittest.TestCase):
         self.assertEqual(res.status_code, 403)
 
     def test_11_admin_crud_categories(self):
-        """CRUD completo de categorías por el Administrador"""
+        """Creación, edición y desactivación lógica (soft delete) de categorías por el Administrador"""
         token = self.client.post("/auth/login", json={
             "correo": "admin@cosechajusta.upq.edu.mx",
             "contrasena": "Admin1234*"
@@ -150,17 +150,20 @@ class TestCosechaJustaAPI(unittest.TestCase):
         # Editar
         res_update = self.client.patch(f"/admin/categories/{cat_id}", json={
             "nombre": "Semillas Certificadas",
-            "activa": True
+            "tipo_sector": "agricola"
         }, headers=headers)
         self.assertEqual(res_update.status_code, 200)
         self.assertEqual(res_update.json()["nombre"], "Semillas Certificadas")
 
-        # Eliminar
-        res_del = self.client.delete(f"/admin/categories/{cat_id}", headers=headers)
-        self.assertEqual(res_del.status_code, 200)
+        # Soft Delete (desactivar)
+        res_toggle = self.client.patch(f"/admin/categories/{cat_id}", json={
+            "activa": False
+        }, headers=headers)
+        self.assertEqual(res_toggle.status_code, 200)
+        self.assertEqual(res_toggle.json()["activa"], False)
 
     def test_12_admin_crud_users(self):
-        """CRUD completo de usuarios y protección de integridad referencial"""
+        """Creación, edición y desactivación lógica (soft delete) de usuarios"""
         token = self.client.post("/auth/login", json={
             "correo": "admin@cosechajusta.upq.edu.mx",
             "contrasena": "Admin1234*"
@@ -171,7 +174,7 @@ class TestCosechaJustaAPI(unittest.TestCase):
         res_create = self.client.post("/admin/users", json={
             "nombre": "Operador",
             "apellidos": "Prueba",
-            "correo": "operador.temp@cosechajusta.upq.edu.mx",
+            "correo": "operador.temp2@cosechajusta.upq.edu.mx",
             "telefono": "4429998877",
             "id_rol": 1,
             "contrasena": "TempPass123*"
@@ -187,13 +190,9 @@ class TestCosechaJustaAPI(unittest.TestCase):
         self.assertEqual(res_update.status_code, 200)
         self.assertEqual(res_update.json()["nombre"], "Operador Modificado")
 
-        # Eliminar usuario sin relaciones (exitoso)
-        res_del = self.client.delete(f"/admin/users/{user_id}", headers=headers)
-        self.assertEqual(res_del.status_code, 200)
-
-        # Proteger usuario con relaciones (id 2 tiene productor vinculado -> 400)
-        res_fail = self.client.delete("/admin/users/2", headers=headers)
-        self.assertEqual(res_fail.status_code, 400)
+        # Soft delete (desactivar usuario)
+        res_toggle = self.client.patch(f"/admin/users/{user_id}/status?activo=false", headers=headers)
+        self.assertEqual(res_toggle.status_code, 200)
 
     def test_13_admin_update_producer(self):
         """Edición de expediente de productor por el Administrador"""

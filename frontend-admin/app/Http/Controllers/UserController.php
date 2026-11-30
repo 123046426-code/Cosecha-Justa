@@ -75,16 +75,6 @@ class UserController extends Controller
         }
     }
 
-    public function destroy(int $id)
-    {
-        try {
-            $this->api->deleteUser($id);
-            return back()->with('success', 'Usuario eliminado exitosamente.');
-        } catch (\Exception $e) {
-            return back()->with('error', $e->getMessage());
-        }
-    }
-
     public function toggleStatus(Request $request, int $id)
     {
         $activo = filter_var($request->activo, FILTER_VALIDATE_BOOLEAN);

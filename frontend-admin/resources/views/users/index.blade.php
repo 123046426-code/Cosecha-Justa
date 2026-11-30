@@ -53,7 +53,7 @@
                         <div class="d-flex gap-1 align-items-center">
                             <!-- Botón Editar -->
                             <button class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#modalEditUser{{ $u['id_usuario'] }}" title="Editar datos del usuario">
-                                <i class="bi bi-pencil-square"></i>
+                                <i class="bi bi-pencil-square me-1"></i> Editar
                             </button>
 
                             <!-- Botón Soft Delete / Desactivar -->
@@ -61,17 +61,9 @@
                                 @csrf
                                 @method('PATCH')
                                 <input type="hidden" name="activo" value="{{ $u['activo'] ? 'false' : 'true' }}">
-                                <button class="btn btn-sm {{ $u['activo'] ? 'btn-outline-warning' : 'btn-outline-success' }}" type="submit" title="{{ $u['activo'] ? 'Desactivar (Borrado Lógico)' : 'Reactivar Cuenta' }}">
-                                    <i class="bi {{ $u['activo'] ? 'bi-person-slash' : 'bi-person-check' }}"></i>
-                                </button>
-                            </form>
-
-                            <!-- Botón Hard Delete -->
-                            <form action="{{ route('admin.users.destroy', $u['id_usuario']) }}" method="POST" class="d-inline" onsubmit="return confirm('¿Confirmas la eliminación definitiva del usuario #{{ $u['id_usuario'] }}? Esta acción no se puede deshacer y fallará si tiene historial transaccional.');">
-                                @csrf
-                                @method('DELETE')
-                                <button class="btn btn-outline-danger btn-sm" type="submit" title="Eliminar definitivamente (Hard Delete)">
-                                    <i class="bi bi-trash"></i>
+                                <button class="btn btn-sm {{ $u['activo'] ? 'btn-outline-danger' : 'btn-outline-success' }}" type="submit" title="{{ $u['activo'] ? 'Desactivar Usuario' : 'Activar Usuario' }}">
+                                    <i class="bi {{ $u['activo'] ? 'bi-person-slash me-1' : 'bi-person-check me-1' }}"></i>
+                                    {{ $u['activo'] ? 'Desactivar' : 'Activar' }}
                                 </button>
                             </form>
                         </div>
@@ -134,16 +126,6 @@
                 @endforelse
             </tbody>
         </table>
-    </div>
-
-    <!-- Nota técnica explicativa de arquitectura -->
-    <div class="mt-4 p-3 bg-light rounded-3 border">
-        <h6 class="fw-bold text-dark mb-1"><i class="bi bi-info-circle-fill text-primary me-2"></i>Política de Borrado e Integridad Referencial</h6>
-        <p class="text-muted small mb-0">
-            <strong>Desactivación Lógica (Soft Delete):</strong> Recomendada para usuarios con historial transaccional (pedidos, productos, incidencias). Previene la pérdida de trazabilidad contable y auditoría fiscal.
-            <br>
-            <strong>Eliminación Física (Hard Delete):</strong> Disponible únicamente para cuentas recién creadas o de prueba que no posean relaciones de clave foránea en la base de datos.
-        </p>
     </div>
 </div>
 

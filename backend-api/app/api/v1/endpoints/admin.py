@@ -195,32 +195,6 @@ async def update_user_by_admin(
     await db.refresh(user)
     return user
 
-@router.delete("/users/{id_usuario}", status_code=status.HTTP_200_OK)
-async def delete_user_by_admin(
-    id_usuario: int,
-    payload: dict = Depends(check_role(required_role_id=1)),
-    db: AsyncSession = Depends(get_db)
-):
-    """RF-ADM-02: Eliminación física de usuario si no tiene historial transaccional"""
-    stmt = select(Usuario).where(Usuario.id_usuario == id_usuario)
-    res = await db.execute(stmt)
-    user = res.scalars().first()
-    if not user:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Usuario no encontrado")
-
-    # Validar integridad referencial
-    has_producer = (await db.execute(select(func.count(Productor.id_productor)).where(Productor.id_usuario == id_usuario))).scalar() or 0
-    has_consumer = (await db.execute(select(func.count(Consumidor.id_consumidor)).where(Consumidor.id_usuario == id_usuario))).scalar() or 0
-    if has_producer > 0 or has_consumer > 0:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="No se puede eliminar físicamente: el usuario tiene perfil y registros vinculados. Utilice la desactivación lógica (soft delete) para preservar la integridad de auditoría."
-        )
-
-    await db.delete(user)
-    await db.commit()
-    return {"message": "Usuario eliminado físicamente con éxito", "id_usuario": id_usuario}
-
 @router.post("/categories", response_model=CategoriaResponse, status_code=status.HTTP_201_CREATED)
 async def create_category(
     cat_in: CategoriaCreate,
@@ -324,30 +298,6 @@ async def update_category(
     await db.commit()
     await db.refresh(cat)
     return cat
-
-@router.delete("/categories/{id_categoria}", status_code=status.HTTP_200_OK)
-async def delete_category_by_admin(
-    id_categoria: int,
-    payload: dict = Depends(check_role(required_role_id=1)),
-    db: AsyncSession = Depends(get_db)
-):
-    """RF-ADM-04: Eliminación física de categoría si no contiene productos asociados"""
-    stmt = select(Categoria).where(Categoria.id_categoria == id_categoria)
-    res = await db.execute(stmt)
-    cat = res.scalars().first()
-    if not cat:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Categoría no encontrada")
-
-    prod_count = (await db.execute(select(func.count(Producto.id_producto)).where(Producto.id_categoria == id_categoria))).scalar() or 0
-    if prod_count > 0:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"No se puede eliminar la categoría: contiene {prod_count} productos asociados. Desactívela o reasigne los productos."
-        )
-
-    await db.delete(cat)
-    await db.commit()
-    return {"message": "Categoría eliminada con éxito", "id_categoria": id_categoria}
 
 @router.get("/orders", response_model=List[AdminOrderResponse])
 async def list_admin_orders(

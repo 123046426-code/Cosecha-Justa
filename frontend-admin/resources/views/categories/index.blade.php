@@ -65,25 +65,17 @@
                                     <div class="d-flex gap-1 align-items-center">
                                         <!-- Botón Editar -->
                                         <button class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#modalEditCategory{{ $cat['id_categoria'] }}" title="Editar Categoría">
-                                            <i class="bi bi-pencil-square"></i>
+                                            <i class="bi bi-pencil-square me-1"></i> Editar
                                         </button>
 
-                                        <!-- Botón Toggle Activar/Desactivar -->
+                                        <!-- Botón Toggle Activar/Desactivar (Soft Delete) -->
                                         <form action="{{ route('admin.categories.toggle', $cat['id_categoria']) }}" method="POST" class="d-inline">
                                             @csrf
                                             @method('PATCH')
                                             <input type="hidden" name="activa" value="{{ $cat['activa'] ? 'false' : 'true' }}">
-                                            <button type="submit" class="btn btn-sm {{ $cat['activa'] ? 'btn-outline-warning' : 'btn-outline-success' }}" title="{{ $cat['activa'] ? 'Desactivar Categoría' : 'Activar Categoría' }}">
-                                                <i class="bi {{ $cat['activa'] ? 'bi-eye-slash' : 'bi-eye' }}"></i>
-                                            </button>
-                                        </form>
-
-                                        <!-- Botón Eliminar Físicamente -->
-                                        <form action="{{ route('admin.categories.destroy', $cat['id_categoria']) }}" method="POST" class="d-inline" onsubmit="return confirm('¿Confirmas la eliminación de la categoría \'{{ $cat['nombre'] }}\'? Esta acción fallará si contiene productos asociados.');">
-                                            @csrf
-                                            @method('DELETE')
-                                            <button type="submit" class="btn btn-outline-danger btn-sm" title="Eliminar Categoría">
-                                                <i class="bi bi-trash"></i>
+                                            <button type="submit" class="btn btn-sm {{ $cat['activa'] ? 'btn-outline-danger' : 'btn-outline-success' }}" title="{{ $cat['activa'] ? 'Desactivar Categoría' : 'Activar Categoría' }}">
+                                                <i class="bi {{ $cat['activa'] ? 'bi-eye-slash me-1' : 'bi-eye me-1' }}"></i>
+                                                {{ $cat['activa'] ? 'Desactivar' : 'Activar' }}
                                             </button>
                                         </form>
                                     </div>
