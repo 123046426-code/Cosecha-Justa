@@ -14,6 +14,11 @@
         .sidebar .nav-link:hover, .sidebar .nav-link.active { background-color: #166534; color: #fff; }
         .topbar { background-color: #fff; border-bottom: 1px solid #e2e8f0; padding: 14px 24px; }
         .card { border-radius: 12px; border: 1px solid #e2e8f0; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+        .hover-shadow { transition: transform 0.15s ease, box-shadow 0.15s ease; cursor: pointer; }
+        .hover-shadow:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.08); background-color: #fff !important; }
+        @media (min-width: 992px) {
+            .border-end-lg { border-right: 1px solid #e2e8f0; padding-right: 2rem; }
+        }
     </style>
 </head>
 <body>

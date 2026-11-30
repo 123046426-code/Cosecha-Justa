@@ -17,6 +17,9 @@ class DashboardController extends Controller
     public function index()
     {
         $metrics = $this->api->getDashboardMetrics();
-        return view('dashboard', compact('metrics'));
+        $recentOrders = array_slice($this->api->getAdminOrders(), 0, 5);
+        $recentIncidents = array_slice($this->api->getIncidents(), 0, 4);
+
+        return view('dashboard', compact('metrics', 'recentOrders', 'recentIncidents'));
     }
 }
