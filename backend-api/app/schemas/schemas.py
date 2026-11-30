@@ -27,6 +27,15 @@ class UsuarioCreate(UsuarioBase):
     contrasena: str = Field(..., min_length=6)
     id_rol: int = Field(..., description="1: Admin, 2: Productor, 3: Consumidor")
 
+class UsuarioUpdate(BaseModel):
+    nombre: Optional[str] = Field(None, max_length=80)
+    apellidos: Optional[str] = Field(None, max_length=100)
+    correo: Optional[EmailStr] = None
+    telefono: Optional[str] = Field(None, max_length=20)
+    id_rol: Optional[int] = Field(None, description="1: Admin, 2: Productor, 3: Consumidor")
+    activo: Optional[bool] = None
+    contrasena: Optional[str] = Field(None, min_length=6)
+
 class UsuarioLogin(BaseModel):
     correo: EmailStr
     contrasena: str
@@ -57,6 +66,13 @@ class ProductorResponse(ProductorBase):
 
     class Config:
         from_attributes = True
+
+class ProductorUpdate(BaseModel):
+    nombre_negocio: Optional[str] = Field(None, max_length=100)
+    descripcion: Optional[str] = None
+    municipio: Optional[str] = Field(None, max_length=80)
+    estado: Optional[str] = Field(None, max_length=60)
+    estatus_validacion: Optional[str] = None
 
 # ----------------- CONSUMIDOR -----------------
 class ConsumidorBase(BaseModel):

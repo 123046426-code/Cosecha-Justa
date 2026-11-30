@@ -31,6 +31,34 @@ class CategoryController extends Controller
         return back()->with('success', 'Categoría agregada exitosamente.');
     }
 
+    public function update(Request $request, int $id)
+    {
+        $request->validate([
+            'nombre' => 'required|string|max:60',
+            'tipo_sector' => 'required|in:agricola,ganadero',
+        ]);
+
+        try {
+            $this->api->updateCategory($id, [
+                'nombre' => $request->nombre,
+                'tipo_sector' => $request->tipo_sector,
+            ]);
+            return back()->with('success', 'Categoría actualizada exitosamente.');
+        } catch (\Exception $e) {
+            return back()->with('error', $e->getMessage());
+        }
+    }
+
+    public function destroy(int $id)
+    {
+        try {
+            $this->api->deleteCategory($id);
+            return back()->with('success', 'Categoría eliminada exitosamente.');
+        } catch (\Exception $e) {
+            return back()->with('error', $e->getMessage());
+        }
+    }
+
     public function toggle(Request $request, int $id)
     {
         $activa = filter_var($request->activa, FILTER_VALIDATE_BOOLEAN);

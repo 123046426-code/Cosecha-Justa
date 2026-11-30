@@ -130,5 +130,84 @@ class TestCosechaJustaAPI(unittest.TestCase):
         res = self.client.get("/admin/dashboard", headers=headers)
         self.assertEqual(res.status_code, 403)
 
+    def test_11_admin_crud_categories(self):
+        """CRUD completo de categorías por el Administrador"""
+        token = self.client.post("/auth/login", json={
+            "correo": "admin@cosechajusta.upq.edu.mx",
+            "contrasena": "Admin1234*"
+        }).json()["access_token"]
+        headers = {"Authorization": f"Bearer {token}"}
+
+        # Crear
+        res_create = self.client.post("/admin/categories", json={
+            "nombre": "Semillas de Prueba",
+            "tipo_sector": "agricola",
+            "activa": True
+        }, headers=headers)
+        self.assertEqual(res_create.status_code, 201)
+        cat_id = res_create.json()["id_categoria"]
+
+        # Editar
+        res_update = self.client.patch(f"/admin/categories/{cat_id}", json={
+            "nombre": "Semillas Certificadas",
+            "activa": True
+        }, headers=headers)
+        self.assertEqual(res_update.status_code, 200)
+        self.assertEqual(res_update.json()["nombre"], "Semillas Certificadas")
+
+        # Eliminar
+        res_del = self.client.delete(f"/admin/categories/{cat_id}", headers=headers)
+        self.assertEqual(res_del.status_code, 200)
+
+    def test_12_admin_crud_users(self):
+        """CRUD completo de usuarios y protección de integridad referencial"""
+        token = self.client.post("/auth/login", json={
+            "correo": "admin@cosechajusta.upq.edu.mx",
+            "contrasena": "Admin1234*"
+        }).json()["access_token"]
+        headers = {"Authorization": f"Bearer {token}"}
+
+        # Crear
+        res_create = self.client.post("/admin/users", json={
+            "nombre": "Operador",
+            "apellidos": "Prueba",
+            "correo": "operador.temp@cosechajusta.upq.edu.mx",
+            "telefono": "4429998877",
+            "id_rol": 1,
+            "contrasena": "TempPass123*"
+        }, headers=headers)
+        self.assertEqual(res_create.status_code, 201)
+        user_id = res_create.json()["id_usuario"]
+
+        # Editar
+        res_update = self.client.patch(f"/admin/users/{user_id}", json={
+            "nombre": "Operador Modificado",
+            "telefono": "4421112233"
+        }, headers=headers)
+        self.assertEqual(res_update.status_code, 200)
+        self.assertEqual(res_update.json()["nombre"], "Operador Modificado")
+
+        # Eliminar usuario sin relaciones (exitoso)
+        res_del = self.client.delete(f"/admin/users/{user_id}", headers=headers)
+        self.assertEqual(res_del.status_code, 200)
+
+        # Proteger usuario con relaciones (id 2 tiene productor vinculado -> 400)
+        res_fail = self.client.delete("/admin/users/2", headers=headers)
+        self.assertEqual(res_fail.status_code, 400)
+
+    def test_13_admin_update_producer(self):
+        """Edición de expediente de productor por el Administrador"""
+        token = self.client.post("/auth/login", json={
+            "correo": "admin@cosechajusta.upq.edu.mx",
+            "contrasena": "Admin1234*"
+        }).json()["access_token"]
+        headers = {"Authorization": f"Bearer {token}"}
+
+        res = self.client.patch("/admin/producers/1", json={
+            "descripcion": "Huerto certificado agroecológico de alta calidad."
+        }, headers=headers)
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(res.json()["descripcion"], "Huerto certificado agroecológico de alta calidad.")
+
 if __name__ == "__main__":
     unittest.main()

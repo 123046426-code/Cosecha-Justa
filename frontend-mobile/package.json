@@ -1,31 +1,41 @@
 {
-  "name": "cosecha-justa-mobile",
-  "version": "1.0.0",
-  "main": "expo/AppEntry.js",
+  "name": "cosecha-justa",
+  "version": "0.7.0",
+  "private": true,
+  "main": "expo-router/entry",
+  "engines": {
+    "node": ">=22.13"
+  },
   "scripts": {
+    "setup": "expo install expo-router react react-native react-native-screens react-native-safe-area-context expo-font expo-splash-screen expo-status-bar expo-linking expo-constants @expo/vector-icons @react-native-async-storage/async-storage && npm install @expo-google-fonts/fraunces @expo-google-fonts/inter && npm install -D typescript @types/react tsx",
     "start": "expo start",
     "android": "expo start --android",
     "ios": "expo start --ios",
-    "web": "expo start --web"
+    "verify": "tsx scripts/verify-domain.ts",
+    "verify:api": "tsx scripts/verify-api.ts",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@react-native-async-storage/async-storage": "1.23.1",
-    "@react-navigation/bottom-tabs": "^6.5.20",
-    "@react-navigation/native": "^6.1.17",
-    "@react-navigation/stack": "^6.3.29",
-    "axios": "^1.7.2",
-    "expo": "~51.0.0",
-    "expo-status-bar": "~1.12.1",
-    "react": "18.2.0",
-    "react-native": "0.74.1",
-    "react-native-gesture-handler": "~2.16.1",
-    "react-native-safe-area-context": "4.10.1",
-    "react-native-screens": "3.31.1"
+    "@expo-google-fonts/fraunces": "^0.4.1",
+    "@expo-google-fonts/inter": "^0.4.2",
+    "@expo/vector-icons": "^15.1.1",
+    "@react-native-async-storage/async-storage": "2.2.0",
+    "expo": "~58.0.0",
+    "expo-constants": "~58.0.0",
+    "expo-font": "~58.0.0",
+    "expo-linking": "~58.0.0",
+    "expo-router": "~58.0.0",
+    "expo-secure-store": "~58.0.0",
+    "expo-splash-screen": "~58.0.0",
+    "expo-status-bar": "~58.0.0",
+    "react": "19.3.0",
+    "react-native": "0.88.1",
+    "react-native-safe-area-context": "~5.11.1",
+    "react-native-screens": "~4.30.1"
   },
   "devDependencies": {
-    "@babel/core": "^7.20.0",
-    "@types/react": "~18.2.45",
-    "typescript": "~5.3.3"
-  },
-  "private": true
+    "@types/react": "~19.2.0",
+    "tsx": "^4.23.15",
+    "typescript": "~5.9.2"
+  }
 }

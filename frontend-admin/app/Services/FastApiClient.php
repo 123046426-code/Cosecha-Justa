@@ -60,11 +60,44 @@ class FastApiClient
         return $res->successful() ? ($res->json() ?? []) : [];
     }
 
+    public function updateProducer(int $id, array $data): array
+    {
+        $res = $this->request()->patch("{$this->baseUrl}/admin/producers/{$id}", $data);
+        return $res->successful() ? ($res->json() ?? []) : [];
+    }
+
     // Usuarios
     public function getUsers(): array
     {
         $res = $this->request()->get("{$this->baseUrl}/admin/users");
         return $res->successful() ? ($res->json() ?? []) : [];
+    }
+
+    public function createUser(array $data): array
+    {
+        $res = $this->request()->post("{$this->baseUrl}/admin/users", $data);
+        if (!$res->successful()) {
+            throw new \Exception($res->json('detail') ?? 'Error al crear usuario.');
+        }
+        return $res->json() ?? [];
+    }
+
+    public function updateUser(int $id, array $data): array
+    {
+        $res = $this->request()->patch("{$this->baseUrl}/admin/users/{$id}", $data);
+        if (!$res->successful()) {
+            throw new \Exception($res->json('detail') ?? 'Error al actualizar usuario.');
+        }
+        return $res->json() ?? [];
+    }
+
+    public function deleteUser(int $id): array
+    {
+        $res = $this->request()->delete("{$this->baseUrl}/admin/users/{$id}");
+        if (!$res->successful()) {
+            throw new \Exception($res->json('detail') ?? 'Error al eliminar usuario.');
+        }
+        return $res->json() ?? [];
     }
 
     public function toggleUserStatus(int $id, bool $activo): array
@@ -122,7 +155,19 @@ class FastApiClient
     public function updateCategory(int $id, array $data): array
     {
         $res = $this->request()->patch("{$this->baseUrl}/admin/categories/{$id}", $data);
-        return $res->successful() ? ($res->json() ?? []) : [];
+        if (!$res->successful()) {
+            throw new \Exception($res->json('detail') ?? 'Error al actualizar categoría.');
+        }
+        return $res->json() ?? [];
+    }
+
+    public function deleteCategory(int $id): array
+    {
+        $res = $this->request()->delete("{$this->baseUrl}/admin/categories/{$id}");
+        if (!$res->successful()) {
+            throw new \Exception($res->json('detail') ?? 'Error al eliminar categoría.');
+        }
+        return $res->json() ?? [];
     }
 
     // Pedidos Globales (RF-ADM-06)

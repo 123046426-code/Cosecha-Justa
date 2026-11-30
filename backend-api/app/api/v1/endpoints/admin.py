@@ -6,14 +6,15 @@ from sqlalchemy import select, func, and_, desc
 from sqlalchemy.orm import selectinload
 
 from app.core.database import get_db
-from app.core.security import check_role, get_current_user_payload
+from app.core.security import check_role, get_current_user_payload, get_password_hash
 from app.models.models import (
     Usuario, Productor, Consumidor, Producto, Pedido,
     Incidencia, Categoria, EstadoPedido, DetallePedido
 )
 from app.schemas.schemas import (
-    EstadisticasAdminResponse, ProductorResponse,
-    UsuarioResponse, CategoriaCreate, CategoriaUpdate, CategoriaResponse,
+    EstadisticasAdminResponse, ProductorResponse, ProductorUpdate,
+    UsuarioResponse, UsuarioCreate, UsuarioUpdate,
+    CategoriaCreate, CategoriaUpdate, CategoriaResponse,
     IncidenciaResponse, IncidenciaUpdate,
     AdminOrderResponse, AdminReportSalesResponse
 )
@@ -75,6 +76,35 @@ async def validate_producer(
     await db.commit()
     return {"message": f"Productor actualizado a '{estatus}'", "id_productor": id_productor}
 
+@router.patch("/producers/{id_productor}", response_model=ProductorResponse)
+async def update_producer_by_admin(
+    id_productor: int,
+    prod_in: ProductorUpdate,
+    payload: dict = Depends(check_role(required_role_id=1)),
+    db: AsyncSession = Depends(get_db)
+):
+    """RF-ADM-03: Actualizar expediente y datos de contacto de un productor"""
+    stmt = select(Productor).where(Productor.id_productor == id_productor)
+    res = await db.execute(stmt)
+    prod = res.scalars().first()
+    if not prod:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Productor no encontrado")
+
+    if prod_in.nombre_negocio is not None:
+        prod.nombre_negocio = prod_in.nombre_negocio
+    if prod_in.descripcion is not None:
+        prod.descripcion = prod_in.descripcion
+    if prod_in.municipio is not None:
+        prod.municipio = prod_in.municipio
+    if prod_in.estado is not None:
+        prod.estado = prod_in.estado
+    if prod_in.estatus_validacion is not None:
+        prod.estatus_validacion = prod_in.estatus_validacion
+
+    await db.commit()
+    await db.refresh(prod)
+    return prod
+
 @router.get("/users", response_model=List[UsuarioResponse])
 async def list_users(
     payload: dict = Depends(check_role(required_role_id=1)),
@@ -102,6 +132,94 @@ async def toggle_user_active(
     user.activo = activo
     await db.commit()
     return {"message": f"Usuario {'activado' if activo else 'desactivado'}", "id_usuario": id_usuario}
+
+@router.post("/users", response_model=UsuarioResponse, status_code=status.HTTP_201_CREATED)
+async def create_user_by_admin(
+    user_in: UsuarioCreate,
+    payload: dict = Depends(check_role(required_role_id=1)),
+    db: AsyncSession = Depends(get_db)
+):
+    """RF-ADM-02: Crear un nuevo usuario (Admin, Productor o Consumidor) desde el panel"""
+    existing = (await db.execute(select(Usuario).where(Usuario.correo == user_in.correo))).scalars().first()
+    if existing:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="El correo ya se encuentra registrado.")
+
+    new_user = Usuario(
+        nombre=user_in.nombre,
+        apellidos=user_in.apellidos,
+        correo=user_in.correo,
+        contrasena_hash=get_password_hash(user_in.contrasena),
+        telefono=user_in.telefono,
+        id_rol=user_in.id_rol,
+        activo=True
+    )
+    db.add(new_user)
+    await db.commit()
+    await db.refresh(new_user)
+    return new_user
+
+@router.patch("/users/{id_usuario}", response_model=UsuarioResponse)
+async def update_user_by_admin(
+    id_usuario: int,
+    user_in: UsuarioUpdate,
+    payload: dict = Depends(check_role(required_role_id=1)),
+    db: AsyncSession = Depends(get_db)
+):
+    """RF-ADM-02: Editar datos del usuario (Nombre, Apellidos, Correo, Teléfono, Rol, Estatus, Contraseña)"""
+    stmt = select(Usuario).where(Usuario.id_usuario == id_usuario)
+    res = await db.execute(stmt)
+    user = res.scalars().first()
+    if not user:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Usuario no encontrado")
+
+    if user_in.correo and user_in.correo != user.correo:
+        existing = (await db.execute(select(Usuario).where(Usuario.correo == user_in.correo))).scalars().first()
+        if existing:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="El correo ya pertenece a otro usuario.")
+        user.correo = user_in.correo
+
+    if user_in.nombre is not None:
+        user.nombre = user_in.nombre
+    if user_in.apellidos is not None:
+        user.apellidos = user_in.apellidos
+    if user_in.telefono is not None:
+        user.telefono = user_in.telefono
+    if user_in.id_rol is not None:
+        user.id_rol = user_in.id_rol
+    if user_in.activo is not None:
+        user.activo = user_in.activo
+    if user_in.contrasena is not None:
+        user.contrasena_hash = get_password_hash(user_in.contrasena)
+
+    await db.commit()
+    await db.refresh(user)
+    return user
+
+@router.delete("/users/{id_usuario}", status_code=status.HTTP_200_OK)
+async def delete_user_by_admin(
+    id_usuario: int,
+    payload: dict = Depends(check_role(required_role_id=1)),
+    db: AsyncSession = Depends(get_db)
+):
+    """RF-ADM-02: Eliminación física de usuario si no tiene historial transaccional"""
+    stmt = select(Usuario).where(Usuario.id_usuario == id_usuario)
+    res = await db.execute(stmt)
+    user = res.scalars().first()
+    if not user:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Usuario no encontrado")
+
+    # Validar integridad referencial
+    has_producer = (await db.execute(select(func.count(Productor.id_productor)).where(Productor.id_usuario == id_usuario))).scalar() or 0
+    has_consumer = (await db.execute(select(func.count(Consumidor.id_consumidor)).where(Consumidor.id_usuario == id_usuario))).scalar() or 0
+    if has_producer > 0 or has_consumer > 0:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="No se puede eliminar físicamente: el usuario tiene perfil y registros vinculados. Utilice la desactivación lógica (soft delete) para preservar la integridad de auditoría."
+        )
+
+    await db.delete(user)
+    await db.commit()
+    return {"message": "Usuario eliminado físicamente con éxito", "id_usuario": id_usuario}
 
 @router.post("/categories", response_model=CategoriaResponse, status_code=status.HTTP_201_CREATED)
 async def create_category(
@@ -206,6 +324,30 @@ async def update_category(
     await db.commit()
     await db.refresh(cat)
     return cat
+
+@router.delete("/categories/{id_categoria}", status_code=status.HTTP_200_OK)
+async def delete_category_by_admin(
+    id_categoria: int,
+    payload: dict = Depends(check_role(required_role_id=1)),
+    db: AsyncSession = Depends(get_db)
+):
+    """RF-ADM-04: Eliminación física de categoría si no contiene productos asociados"""
+    stmt = select(Categoria).where(Categoria.id_categoria == id_categoria)
+    res = await db.execute(stmt)
+    cat = res.scalars().first()
+    if not cat:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Categoría no encontrada")
+
+    prod_count = (await db.execute(select(func.count(Producto.id_producto)).where(Producto.id_categoria == id_categoria))).scalar() or 0
+    if prod_count > 0:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"No se puede eliminar la categoría: contiene {prod_count} productos asociados. Desactívela o reasigne los productos."
+        )
+
+    await db.delete(cat)
+    await db.commit()
+    return {"message": "Categoría eliminada con éxito", "id_categoria": id_categoria}
 
 @router.get("/orders", response_model=List[AdminOrderResponse])
 async def list_admin_orders(

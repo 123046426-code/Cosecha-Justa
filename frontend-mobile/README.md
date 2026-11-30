@@ -1,57 +1,83 @@
-# Aplicación Móvil (React Native) - Cosecha Justa
+# Cosecha Justa - Aplicación Móvil (React Native + Expo SDK 58)
 
-Este módulo contiene el desarrollo de la aplicación móvil híbrida (Android e iOS) desarrollada en **React Native / Expo**, requerida como entregable del **Avance 1**.
+Aplicación móvil multiplataforma desarrollada con **React Native 0.88**, **Expo SDK 58** y enrutamiento basado en archivos con **Expo Router**.
 
-## 📱 Perfiles Integrados en una Sola App
+La aplicación proporciona experiencias diferenciadas para **Consumidores** y **Productores**, comunicándose exclusivamente a través de la API RESTful central mediante tokens Bearer JWT y persistencia segura.
 
-La aplicación cuenta con cambio de contexto y vistas diferenciadas según el rol del usuario autenticado:
+---
 
-### 🌾 1. Perfil Productor
-- **RF-PRO-01**: Registro e inicio de sesión seguro.
-- **RF-PRO-02**: Administración de datos de contacto y perfil de finca/negocio.
-- **RF-PRO-03**: Alta de productos con selector de categoría, fotos, precio y existencias.
-- **RF-PRO-04**: Actualización rápida de precios.
-- **RF-PRO-05**: Ajuste de inventario/cantidades disponibles.
-- **RF-PRO-06**: Pausar y republicar productos sin eliminarlos.
-- **RF-PRO-07**: Lista y detalle de pedidos recibidos en tiempo real.
-- **RF-PRO-08**: Aceptar o rechazar pedidos de compra.
-- **RF-PRO-09**: Avance de estados del pedido (*Aceptado -> En preparación -> Listo -> Entregado*).
-- **RF-PRO-10**: Gráficas de ventas y productos más solicitados.
-- **RF-PRO-11**: Configuración de costos y opciones de entrega (finca, domicilio, punto medio).
+## 📱 Estructura de Módulos y Pantallas
 
-### 🛒 2. Perfil Consumidor
-- **RF-CON-01**: Creación y edición de cuenta y dirección de entrega.
-- **RF-CON-02**: Buscador de productos con filtros por categoría, sector y rango de precio.
-- **RF-CON-03**: Perfil transparente del productor y sus cosechas disponibles.
-- **RF-CON-04**: Comparador de precios entre diferentes productores locales.
-- **RF-CON-05**: Carrito de compras con cálculo automático de totales.
-- **RF-CON-06**: Generación de pedidos divididos por productor y selección de entrega.
-- **RF-CON-07 / RF-CON-08**: Historial de pedidos y trazabilidad de estatus en tiempo real.
-- **RF-CON-09**: Calificación con estrellas (1 a 5) y comentarios para pedidos entregados.
-
-## 🔌 Conexión con FastAPI (Desacoplado)
-
-Toda la aplicación móvil interactúa con la API REST a través de un cliente centralizado Axios/Fetch:
-
-```typescript
-// services/api.ts
-import axios from 'axios';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-
-const API_BASE_URL = 'http://10.0.2.2:8000/api/v1'; // 10.0.2.2 para emulador Android, o IP LAN
-
-export const api = axios.create({
-  baseURL: API_BASE_URL,
-  headers: {
-    'Content-Type': 'application/json',
-  },
-});
-
-api.interceptors.request.use(async (config) => {
-  const token = await AsyncStorage.getItem('@cosecha_justa_token');
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`;
-  }
-  return config;
-});
 ```
+frontend-mobile/
+├── app/                             # Rutas basadas en archivos (Expo Router)
+│   ├── (auth)/                      # Flujos de Autenticación
+│   │   ├── welcome.tsx              # Pantalla de bienvenida e inducción
+│   │   ├── login.tsx                # Inicio de sesión (con selector o credenciales)
+│   │   └── register.tsx             # Registro diferenciado (Consumidor o Productor con rancho)
+│   ├── (consumer)/                  # Experiencia del Consumidor
+│   │   ├── home.tsx                 # Feed principal con destacados y categorías
+│   │   ├── catalog.tsx              # Catálogo completo con buscador y filtros
+│   │   ├── cart.tsx                 # Carrito agrupado por productor
+│   │   ├── orders.tsx               # Historial de pedidos y compras
+│   │   └── profile.tsx              # Perfil de usuario y direcciones
+│   ├── (producer)/                  # Experiencia del Productor Agroecológico
+│   │   ├── dashboard.tsx            # Resumen de actividad y métricas operativas
+│   │   ├── my-products.tsx          # Gestión de catálogo (precios, stock, estado)
+│   │   ├── received-orders.tsx      # Flujo logístico de pedidos (Aceptar -> Preparar -> Enviar)
+│   │   ├── sales.tsx                # Analítica comercial (día, semana, mes)
+│   │   └── producer-profile.tsx     # Expediente de la huerta/finca y métodos de entrega
+│   ├── checkout.tsx                 # Pasarela de checkout y confirmación
+│   ├── product-form.tsx             # Alta y edición de productos agroecológicos
+│   ├── order/[id].tsx               # Trazabilidad y seguimiento de pedido en vivo
+│   └── productor/[id].tsx           # Perfil público de productor y catálogo
+├── src/
+│   ├── components/ui/               # Sistema de diseño (Botones, campos, badges, cards)
+│   ├── domain/                      # Reglas de negocio (cálculo de carrito, filtros, pedidos)
+│   ├── services/
+│   │   ├── api.ts                   # Cliente HTTP centralizado hacia FastAPI
+│   │   ├── config.ts                # Detección automática de IP host para Expo Go
+│   │   └── session.ts               # Manejo de token JWT y almacenamiento seguro
+│   └── store/AppStore.tsx           # Estado global reactivo con fallback offline
+└── scripts/
+    ├── verify-domain.ts             # Pruebas de reglas de negocio en memoria
+    └── verify-api.ts                # Pruebas de integración E2E contra la API real
+```
+
+---
+
+## 🚀 Requisitos e Instalación
+
+### 1. Requisitos Previos
+- **Node.js**: v22.13 o superior
+- **Expo Go**: Versión compatible con SDK 58 instalada en el dispositivo móvil
+- Dispositivo móvil y computadora conectados a la **misma red Wi-Fi**
+
+### 2. Instalación de Dependencias
+```bash
+cd frontend-mobile
+npm install
+```
+
+### 3. Configuración de Entorno
+Copia la plantilla de entorno:
+```bash
+cp .env.example .env
+```
+Para pruebas con un teléfono físico mediante Expo Go, ajusta `EXPO_PUBLIC_API_URL` con la IP local de tu computadora:
+```env
+EXPO_PUBLIC_API_URL=http://192.168.1.XX:8000/api/v1
+```
+
+### 4. Ejecución del Proyecto
+```bash
+# Iniciar servidor de desarrollo Expo
+npx expo start
+
+# Pruebas de reglas de negocio y dominio
+npm run verify
+
+# Verificación de endpoints de integración contra FastAPI
+npm run verify:api
+```
+Escanea el código QR que aparece en la terminal con la cámara de tu teléfono (iOS) o la app Expo Go (Android).
