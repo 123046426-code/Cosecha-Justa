@@ -75,7 +75,6 @@
         <span class="brand-icon">🌾</span>
         <h3 class="fw-bold text-success mt-2 mb-1">Cosecha Justa</h3>
         <p class="text-secondary small mb-0">Panel de Administración y Supervisión</p>
-        <span class="badge bg-success-subtle text-success border border-success-subtle mt-2">UPQ · Estadía Profesional</span>
     </div>
 
     @if($errors->any())

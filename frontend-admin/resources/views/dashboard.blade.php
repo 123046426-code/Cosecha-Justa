@@ -8,12 +8,6 @@
 <div class="card p-4 bg-white mb-4 border-0 shadow-sm">
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
         <div>
-            <div class="d-flex align-items-center gap-2 mb-1">
-                <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1 rounded-pill small">
-                    <i class="bi bi-shield-check me-1"></i> Entorno de Producción UPQ
-                </span>
-                <span class="text-muted small">• Estadía 2026</span>
-            </div>
             <h4 class="fw-bold text-dark mb-1">Bienvenido al Centro de Mando, {{ Session::get('user_name', 'Administrador') }}</h4>
             <p class="text-muted small mb-0">
                 Supervisión global de transacciones, trazabilidad de pedidos y administración del padrón agroecológico.
